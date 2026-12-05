@@ -2060,6 +2060,8 @@ func (c *Config) mergeJobConfig(jc JobConfig) error {
 		PresubmitsStatic:  c.PresubmitsStatic,
 		Periodics:         c.Periodics,
 		PostsubmitsStatic: c.PostsubmitsStatic,
+		DecorateAllJobs:   c.DecorateAllJobs,
+		ProwIgnored:       c.ProwIgnored,
 	}, jc)
 	if err != nil {
 		return err
@@ -2068,15 +2070,15 @@ func (c *Config) mergeJobConfig(jc JobConfig) error {
 	c.PresubmitsStatic = m.PresubmitsStatic
 	c.Periodics = m.Periodics
 	c.PostsubmitsStatic = m.PostsubmitsStatic
+	c.DecorateAllJobs = m.DecorateAllJobs
+	c.ProwIgnored = m.ProwIgnored
 	return nil
 }
 
-// mergeJobConfigs merges two JobConfig together.
-// It will try to merge:
-//   - Presubmits
-//   - Postsubmits
-//   - Periodics
-//   - Presets
+// mergeJobConfigs combines jobs and presets and rejects duplicate preset labels.
+// Any input can enable decoration by default for the combined config. Ignored
+// metadata is opaque and may differ between inputs, in which case the first
+// value is kept.
 func mergeJobConfigs(a, b JobConfig) (JobConfig, error) {
 	// Merge everything.
 	// *** Presets ***
@@ -2110,6 +2112,12 @@ func mergeJobConfigs(a, b JobConfig) (JobConfig, error) {
 	maps.Copy(c.PostsubmitsStatic, a.PostsubmitsStatic)
 	for repo, jobs := range b.PostsubmitsStatic {
 		c.PostsubmitsStatic[repo] = append(c.PostsubmitsStatic[repo], jobs...)
+	}
+
+	c.DecorateAllJobs = a.DecorateAllJobs || b.DecorateAllJobs
+	c.ProwIgnored = a.ProwIgnored
+	if c.ProwIgnored == nil {
+		c.ProwIgnored = b.ProwIgnored
 	}
 	return c, nil
 }
